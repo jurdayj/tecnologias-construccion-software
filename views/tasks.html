@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Panel de Tareas</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/public/style.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(135deg, #f0f7ff, #ffffff);
+      font-family: 'Poppins', 'Segoe UI', sans-serif;
+    }
+    .task-done { text-decoration: line-through; color: #6c757d; }
+    .task-card { border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .btn-logout { border-radius: 20px; font-size: 0.9rem; }
+    .stats { background: #e9f5ff; border-radius: 10px; padding: 8px 15px; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div class="container py-5">
+    <!-- ENCABEZADO -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h3 id="userGreeting" class="fw-bold"></h3>
+        <p class="text-muted mb-0">Organiza tus tareas del día y gestiona tu progreso</p>
+      </div>
+      <a href="/login" class="btn btn-outline-danger btn-logout">🚪 Cerrar sesión</a>
+    </div>
+
+    <!-- FORMULARIO DE NUEVA TAREA -->
+    <div class="card p-4 mb-4 task-card">
+      <form id="taskForm" class="d-flex gap-2">
+        <input type="hidden" name="userId" id="userId">
+        <input class="form-control" type="text" id="taskInput" placeholder="Escribe una nueva tarea..." required minlength="3">
+        <button class="btn btn-primary px-4" type="submit">Agregar</button>
+      </form>
+    </div>
+
+    <!-- ESTADÍSTICAS -->
+    <div id="stats" class="stats mb-3 text-primary fw-semibold"></div>
+
+    <!-- LISTA DE TAREAS -->
+    <ul id="taskList" class="list-group shadow-sm"></ul>
+  </div>
+
+  <!-- 🧠 Lógica separada -->
+  <script src="/public/scripts/tasks.js"></script>
+</body>
+</html>
