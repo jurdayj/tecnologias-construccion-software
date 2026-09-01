@@ -1,12 +1,18 @@
 import express from "express";
+import path from "path";
+import { fileURLToPath } from "url";
 // Se importa desde la capa de servicios (Lógica de Negocio) en vez de models
 import { getTasks, addTask, toggleTask, updateTaskTitle, deleteTask } from "../services/taskService.js";
 
 export const taskRouter = express.Router();
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const viewsDir = path.join(__dirname, "../views");
+
 // Vista principal
 taskRouter.get("/tasks", (req, res) => {
-  res.sendFile("tasks.html", { root: "views" });
+  res.sendFile(path.join(viewsDir, "tasks.html"));
 });
 
 // Obtener tareas (GET)

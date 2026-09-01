@@ -1,10 +1,13 @@
 import express from "express";
 import path from "path";
+import { fileURLToPath } from "url";
 import { registerUser, loginUser } from "../services/authService.js";
 
 export const authRouter = express.Router();
 
-const viewsDir = path.resolve("views");
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const viewsDir = path.join(__dirname, "../views");
 
 authRouter.get("/login", (req, res) => {
   res.sendFile(path.join(viewsDir, "login.html"));
