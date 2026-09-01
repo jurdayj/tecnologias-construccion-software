@@ -1,23 +1,26 @@
 import express from "express";
+import path from "path";
 import { registerUser, loginUser } from "../services/authService.js";
 
 export const authRouter = express.Router();
 
+const viewsDir = path.resolve("views");
+
 authRouter.get("/login", (req, res) => {
-  res.sendFile("login.html", { root: "views" });
+  res.sendFile(path.join(viewsDir, "login.html"));
 });
 
 authRouter.get("/register", (req, res) => {
-  res.sendFile("register.html", { root: "views" });
+  res.sendFile(path.join(viewsDir, "register.html"));
 });
 
 authRouter.post("/register", express.urlencoded({ extended: true }), async (req, res) => {
   const { username, password } = req.body;
   try {
     await registerUser(username, password);
-    res.redirect(`/login?msg=Registrado correctamente, inicia sesión`);
+    res.redirect(`/login?msg=${encodeURIComponent("Registrado correctamente, inicia sesión")}`);
   } catch {
-    res.redirect(`/register?error=Usuario ya existe`);
+    res.redirect(`/register?error=${encodeURIComponent("Usuario ya existe")}`);
   }
 });
 
@@ -27,6 +30,6 @@ authRouter.post("/login", express.urlencoded({ extended: true }), async (req, re
   if (user) {
     res.redirect(`/tasks?user=${user.id}&name=${encodeURIComponent(user.username)}`);
   } else {
-    res.redirect(`/login?error=Credenciales incorrectas`);
+    res.redirect(`/login?error=${encodeURIComponent("Credenciales incorrectas")}`);
   }
 });
