@@ -20,5 +20,6 @@ app.get("/", (req, res) => {
   res.redirect("/login");
 });
 
-const PORT = 8080;
+// Puerto dinámico para la nube o 8080 en local
+const PORT = process.env.PORT || 8080;
 app.listen(PORT, () => console.log(`✅ Servidor en http://localhost:${PORT}`));
