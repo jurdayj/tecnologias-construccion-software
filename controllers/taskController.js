@@ -1,7 +1,7 @@
 import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
-// Se importa desde la capa de servicios (Lógica de Negocio) en vez de models
+// Se importa desde la capa de servicios (Lógica de Negocio)
 import { getTasks, addTask, toggleTask, updateTaskTitle, deleteTask } from "../services/taskService.js";
 
 export const taskRouter = express.Router();
@@ -25,11 +25,17 @@ taskRouter.get("/api/tasks/:userId", async (req, res) => {
   }
 });
 
-// Crear tarea (POST)
+// Crear tarea (POST) con validación back-end
 taskRouter.post("/api/tasks", express.urlencoded({ extended: true }), async (req, res) => {
   try {
     const { userId, title } = req.body;
-    await addTask(userId, title);
+
+    // === VALIDACIÓN BACK-END ===
+    if (!title || title.trim().length < 3) {
+      return res.status(400).json({ error: "El título es obligatorio y debe tener al menos 3 caracteres." });
+    }
+
+    await addTask(userId, title.trim());
     res.redirect(`/tasks?user=${userId}`);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -47,10 +53,17 @@ taskRouter.get("/api/toggle/:id", async (req, res) => {
   }
 });
 
-// Actualizar título (PUT)
+// Actualizar título (PUT) con validación back-end
 taskRouter.put("/api/tasks/:id", express.json(), async (req, res) => {
   try {
-    await updateTaskTitle(req.params.id, req.body.title);
+    const { title } = req.body;
+
+    // === VALIDACIÓN BACK-END ===
+    if (!title || title.trim().length < 3) {
+      return res.status(400).json({ error: "El nuevo título debe tener al menos 3 caracteres." });
+    }
+
+    await updateTaskTitle(req.params.id, title.trim());
     res.json({ success: true });
   } catch (error) {
     res.status(404).json({ error: error.message });

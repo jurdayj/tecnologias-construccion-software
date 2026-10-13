@@ -14,17 +14,63 @@
     .task-card { border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
     .btn-logout { border-radius: 20px; font-size: 0.9rem; }
     .stats { background: #e9f5ff; border-radius: 10px; padding: 8px 15px; font-size: 0.9rem; }
+    .weather-box {
+      background: #ffffff;
+      border: 1px solid #d0e2ff;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.88rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .weather-select {
+      border: none;
+      background: transparent;
+      font-weight: 600;
+      color: #0d6efd;
+      outline: none;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
   <div class="container py-5">
     <!-- ENCABEZADO -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
       <div>
         <h3 id="userGreeting" class="fw-bold"></h3>
-        <p class="text-muted mb-0">Organiza tus tareas del día y gestiona tu progreso</p>
+        <p id="subGreeting" class="text-muted mb-0">Organiza tus tareas del día y gestiona tu progreso</p>
       </div>
-      <a href="/login" class="btn btn-outline-danger btn-logout">🚪 Cerrar sesión</a>
+      
+      <!-- CONTENEDOR DERECHO: SELECTOR DE IDIOMA, WEBSOCKET, CLIMA Y SALIR -->
+      <div class="d-flex align-items-center gap-2">
+        <!-- SELECTOR DE IDIOMA (i18n) -->
+        <div class="weather-box d-flex align-items-center">
+          <select id="langSelect" class="weather-select">
+            <option value="es" selected>🇪🇸 ES</option>
+            <option value="en">🇬🇧 EN</option>
+          </select>
+        </div>
+
+        <!-- CONTADOR WEBSOCKET EN TIEMPO REAL -->
+        <div class="weather-box text-success fw-semibold d-flex align-items-center gap-1" title="Usuarios conectados en tiempo real vía WebSockets">
+          <span>🟢</span>
+          <span id="onlineCount">1</span>
+          <span id="onlineLabel" class="text-muted small">en línea</span>
+        </div>
+
+        <!-- WIDGET CLIMA DINÁMICO -->
+        <div class="weather-box d-flex align-items-center gap-1">
+          <select id="citySelect" class="weather-select">
+            <option value="-16.409,-71.537" selected>📍 Arequipa</option>
+            <option value="-12.046,-77.043">📍 Lima</option>
+            <option value="-13.532,-71.967">📍 Cusco</option>
+            <option value="-8.116,-79.030">📍 Trujillo</option>
+          </select>
+          <span id="weatherTemp" class="fw-bold text-dark ms-1">⏳...</span>
+        </div>
+
+        <a id="btnLogout" href="/login" class="btn btn-outline-danger btn-logout">🚪 Cerrar sesión</a>
+      </div>
     </div>
 
     <!-- FORMULARIO DE NUEVA TAREA -->
@@ -32,7 +78,7 @@
       <form id="taskForm" class="d-flex gap-2">
         <input type="hidden" name="userId" id="userId">
         <input class="form-control" type="text" id="taskInput" placeholder="Escribe una nueva tarea..." required minlength="3">
-        <button class="btn btn-primary px-4" type="submit">Agregar</button>
+        <button id="btnAddTask" class="btn btn-primary px-4" type="submit">Agregar</button>
       </form>
     </div>
 
@@ -43,7 +89,9 @@
     <ul id="taskList" class="list-group shadow-sm"></ul>
   </div>
 
-  <!-- 🧠 Lógica separada -->
+  <!-- Cliente de Socket.IO provisto por el servidor -->
+  <script src="/socket.io/socket.io.js"></script>
+  <!-- Lógica en cliente -->
   <script src="/public/scripts/tasks.js"></script>
 </body>
 </html>
