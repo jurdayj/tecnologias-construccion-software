@@ -1,12 +1,21 @@
+import jwt from "jsonwebtoken";
 import * as userModel from "../models/userModel.js";
 
+export const JWT_SECRET = process.env.JWT_SECRET || "clave_secreta_jwt_proyecto";
 
-// Stateful: Inserta un nuevo usuario en la base de datos
 export async function registerUser(username, password) {
   return await userModel.createUser(username, password);
 }
 
-// Stateful: Consulta y valida credenciales contra el estado persistente
 export async function loginUser(username, password) {
-  return await userModel.getUser(username, password);
+  const user = await userModel.getUser(username, password);
+  if (!user) return null;
+
+  const token = jwt.sign(
+    { id: user.id, username: user.username },
+    JWT_SECRET,
+    { expiresIn: "2h" }
+  );
+
+  return { user, token };
 }

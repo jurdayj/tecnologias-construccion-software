@@ -11,7 +11,7 @@
     <div class="card p-4 text-center" style="max-width:400px;">
       <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="login" width="80" class="mx-auto mb-3">
       <h3 class="mb-3">Iniciar Sesión</h3>
-      <form method="POST" action="/login">
+      <form id="loginForm">
         <input class="form-control mb-2" type="text" name="username" placeholder="Usuario" required>
         <input class="form-control mb-3" type="password" name="password" placeholder="Contraseña" required>
         <button class="btn btn-primary w-100 mb-3">Ingresar</button>
@@ -22,9 +22,31 @@
   </div>
   <script>
     const params = new URLSearchParams(window.location.search);
+    const alertBox = document.getElementById("alertBox");
     if (params.get("error")) {
-      document.getElementById("alertBox").textContent = params.get("error");
+      alertBox.textContent = params.get("error");
     }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      alertBox.textContent = "";
+      const username = e.target.username.value;
+      const password = e.target.password.value;
+
+      const res = await fetch("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        localStorage.setItem("token", data.token);
+        window.location.href = `/tasks?user=${data.user.id}&name=${encodeURIComponent(data.user.username)}`;
+      } else {
+        alertBox.textContent = data.error || "Credenciales incorrectas";
+      }
+    });
   </script>
 </body>
 </html>

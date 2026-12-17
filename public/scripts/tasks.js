@@ -4,10 +4,18 @@ console.log("📘 tasks.js cargado correctamente");
 const params = new URLSearchParams(window.location.search);
 const userId = params.get("user");
 const username = decodeURIComponent(params.get("name") || "Usuario");
+const token = localStorage.getItem("token");
 
-if (!userId) window.location.href = "/login";
+if (!userId || !token) window.location.href = "/login";
 
 document.getElementById("userId").value = userId;
+
+function authHeaders(extra = {}) {
+  return {
+    ...extra,
+    Authorization: `Bearer ${token}`
+  };
+}
 
 // === DICCIONARIO DE INTERNACIONALIZACIÓN (i18n) ===
 let currentLang = "es";
@@ -26,7 +34,14 @@ const translations = {
     statsPending: "Pendientes",
     btnEdit: "Editar",
     btnDelete: "Eliminar",
-    confirmDelete: "¿Eliminar la tarea"
+    confirmDelete: "¿Eliminar la tarea",
+    csvLabel: "Importar tareas desde CSV (Web Worker)",
+    btnImportCsv: "Importar CSV",
+    workerNoFile: "Selecciona un archivo .csv primero.",
+    workerProcessing: "Procesando CSV en segundo plano...",
+    workerDone: "tareas importadas vía Web Worker",
+    workerEmpty: "El archivo no contiene tareas válidas (mínimo 3 caracteres).",
+    workerError: "Ocurrió un error al procesar o importar el CSV."
   },
   en: {
     greeting: "Welcome",
@@ -41,7 +56,14 @@ const translations = {
     statsPending: "Pending",
     btnEdit: "Edit",
     btnDelete: "Delete",
-    confirmDelete: "Delete task"
+    confirmDelete: "Delete task",
+    csvLabel: "Import tasks from CSV (Web Worker)",
+    btnImportCsv: "Import CSV",
+    workerNoFile: "Select a .csv file first.",
+    workerProcessing: "Processing CSV in background...",
+    workerDone: "tasks imported via Web Worker",
+    workerEmpty: "The file has no valid tasks (minimum 3 characters).",
+    workerError: "An error occurred while processing or importing the CSV."
   }
 };
 
@@ -54,6 +76,15 @@ function updateStaticTexts() {
   document.getElementById("taskInput").placeholder = t.placeholder;
   document.getElementById("btnAddTask").textContent = t.btnAddTask;
   document.getElementById("btnLogout").textContent = t.btnLogout;
+  document.getElementById("csvLabel").textContent = t.csvLabel;
+  document.getElementById("btnImportCsv").textContent = t.btnImportCsv;
+}
+
+const btnLogout = document.getElementById("btnLogout");
+if (btnLogout) {
+  btnLogout.addEventListener("click", () => {
+    localStorage.removeItem("token");
+  });
 }
 
 // Selector de idioma (evento change)
@@ -105,7 +136,16 @@ document.getElementById("citySelect").addEventListener("change", loadWeather);
 // === FUNCIÓN PRINCIPAL DE TAREAS ===
 async function loadTasks() {
   const t = translations[currentLang];
-  const res = await fetch(`/api/tasks/${userId}`);
+  const res = await fetch(`/api/tasks/${userId}`, {
+    headers: authHeaders()
+  });
+
+  if (res.status === 401 || res.status === 403) {
+    localStorage.removeItem("token");
+    window.location.href = "/login";
+    return;
+  }
+
   const tasks = await res.json();
   const list = document.getElementById("taskList");
   const stats = document.getElementById("stats");
@@ -133,7 +173,9 @@ async function loadTasks() {
     check.checked = Boolean(task.done);
     check.title = "Marcar como completada/pendiente";
     check.addEventListener("change", async () => {
-      await fetch(`/api/toggle/${task.id}`);
+      await fetch(`/api/toggle/${task.id}`, {
+        headers: authHeaders()
+      });
       loadTasks();
     });
 
@@ -160,7 +202,10 @@ async function loadTasks() {
     delBtn.textContent = t.btnDelete;
     delBtn.addEventListener("click", async () => {
       if (confirm(`${t.confirmDelete} "${task.title}"?`)) {
-        await fetch(`/api/tasks/${task.id}`, { method: "DELETE" });
+        await fetch(`/api/tasks/${task.id}`, {
+          method: "DELETE",
+          headers: authHeaders()
+        });
         loadTasks();
       }
     });
@@ -178,7 +223,7 @@ document.getElementById("taskForm").addEventListener("submit", async (e) => {
   if (!title) return;
   await fetch(`/api/tasks`, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    headers: authHeaders({ "Content-Type": "application/x-www-form-urlencoded" }),
     body: new URLSearchParams({ userId, title })
   });
   document.getElementById("taskInput").value = "";
@@ -201,11 +246,116 @@ function startEditMode(id, element) {
     if (newTitle && newTitle !== oldText) {
       await fetch(`/api/tasks/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ title: newTitle })
       });
     }
     loadTasks();
+  });
+}
+
+//Importación CSV con Web Worker
+const btnImportCsv = document.getElementById("btnImportCsv");
+const csvFileInput = document.getElementById("csvFileInput");
+const workerStatus = document.getElementById("workerStatus");
+
+if (btnImportCsv && csvFileInput && workerStatus) {
+  btnImportCsv.addEventListener("click", () => {
+    const t = translations[currentLang];
+    const file = csvFileInput.files[0];
+
+    if (!file) {
+      workerStatus.className = "text-danger small";
+      workerStatus.textContent = t.workerNoFile;
+      return;
+    }
+
+    btnImportCsv.disabled = true;
+    workerStatus.className = "text-muted small";
+    workerStatus.textContent = t.workerProcessing;
+
+    const reader = new FileReader();
+
+    reader.onerror = () => {
+      workerStatus.className = "text-danger small";
+      workerStatus.textContent = t.workerError;
+      btnImportCsv.disabled = false;
+    };
+
+    reader.onload = (event) => {
+      const csvContent = event.target.result;
+      const worker = new Worker("/public/scripts/worker.js");
+
+      console.log("[Hilo Principal] Enviando contenido CSV al Web Worker...");
+      worker.postMessage(csvContent);
+
+      worker.onerror = (err) => {
+        console.error("[Hilo Principal] Error en el Web Worker:", err);
+        worker.terminate();
+        workerStatus.className = "text-danger small";
+        workerStatus.textContent = t.workerError;
+        btnImportCsv.disabled = false;
+      };
+
+      worker.onmessage = async (messageEvent) => {
+        const { headers, rows } = messageEvent.data;
+        console.log("[Hilo Principal] Respuesta recibida del Worker. Guardando tareas...");
+
+        if (!rows || rows.length === 0) {
+          worker.terminate();
+          workerStatus.className = "text-secondary small";
+          workerStatus.textContent = t.workerEmpty;
+          btnImportCsv.disabled = false;
+          return;
+        }
+
+        const lowerHeaders = headers.map((h) => h.toLowerCase());
+        let titleColIndex = lowerHeaders.findIndex(
+          (h) => h === "tarea" || h === "title" || h === "titulo" || h === "título" || h === "task"
+        );
+        if (titleColIndex === -1) {
+          titleColIndex = headers.length > 1 && lowerHeaders[0] === "id" ? 1 : 0;
+        }
+
+        try {
+          let importedCount = 0;
+          for (const row of rows) {
+            const title = (row[titleColIndex] || "").trim();
+            if (title.length >= 3) {
+              const res = await fetch("/api/tasks", {
+                method: "POST",
+                headers: authHeaders({ "Content-Type": "application/x-www-form-urlencoded" }),
+                body: new URLSearchParams({ userId, title })
+              });
+
+              if (res.status === 401 || res.status === 403) {
+                localStorage.removeItem("token");
+                window.location.href = "/login";
+                return;
+              }
+
+              if (res.ok) importedCount++;
+            }
+          }
+
+          csvFileInput.value = "";
+          workerStatus.className = importedCount > 0 ? "text-success small fw-semibold" : "text-secondary small";
+          workerStatus.textContent = importedCount > 0
+            ? `✓ ${importedCount} ${t.workerDone}`
+            : t.workerEmpty;
+          loadTasks();
+        } catch (err) {
+          console.error("[Hilo Principal] Error al guardar tareas importadas:", err);
+          workerStatus.className = "text-danger small";
+          workerStatus.textContent = t.workerError;
+        } finally {
+          worker.terminate();
+          btnImportCsv.disabled = false;
+        }
+      };
+    };
+
+    reader.readAsText(file, "UTF-8");
   });
 }
 

@@ -27,12 +27,16 @@ authRouter.post("/register", express.urlencoded({ extended: true }), async (req,
   }
 });
 
-authRouter.post("/login", express.urlencoded({ extended: true }), async (req, res) => {
+authRouter.post(["/login", "/api/login"], express.json(), express.urlencoded({ extended: true }), async (req, res) => {
   const { username, password } = req.body;
-  const user = await loginUser(username, password);
-  if (user) {
-    res.redirect(`/tasks?user=${user.id}&name=${encodeURIComponent(user.username)}`);
+  const result = await loginUser(username, password);
+  if (result) {
+    res.json({
+      message: "Autenticación exitosa",
+      token: result.token,
+      user: { id: result.user.id, username: result.user.username }
+    });
   } else {
-    res.redirect(`/login?error=${encodeURIComponent("Credenciales incorrectas")}`);
+    res.status(401).json({ error: "Credenciales incorrectas" });
   }
 });
